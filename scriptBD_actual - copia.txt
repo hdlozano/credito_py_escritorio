@@ -1,0 +1,238 @@
+-- creditos.condicion_cuota definition
+
+CREATE TABLE `condicion_cuota` (
+  `id` int NOT NULL,
+  `nombre` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- creditos.detallecreditoinver definition
+
+CREATE TABLE `detallecreditoinver` (
+  `consec` int NOT NULL AUTO_INCREMENT,
+  `fila` int NOT NULL,
+  `codCredito` int NOT NULL,
+  `codInver` int NOT NULL,
+  `fechaCuota` date NOT NULL,
+  `cuota` int NOT NULL,
+  `interes` int NOT NULL,
+  `capital` int NOT NULL,
+  `saldo` int NOT NULL,
+  `condiCuota` int NOT NULL DEFAULT '1',
+  `fechaPago` datetime DEFAULT NULL,
+  `saldocuota` int DEFAULT NULL,
+  PRIMARY KEY (`consec`)
+) ENGINE=InnoDB AUTO_INCREMENT=18829 DEFAULT CHARSET=latin1;
+
+
+-- creditos.detalleinversionista definition
+
+CREATE TABLE `detalleinversionista` (
+  `codinversionista` int DEFAULT NULL,
+  `valorInicial` int DEFAULT NULL,
+  `salidaCap` int DEFAULT NULL,
+  `capitalPendiente` int DEFAULT NULL,
+  `ingresoInteres` int DEFAULT NULL,
+  `fechaIni` date DEFAULT NULL,
+  `fechaFinal` date DEFAULT NULL,
+  `conteo` int DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+
+-- creditos.estado definition
+
+CREATE TABLE `estado` (
+  `id` int NOT NULL,
+  `nombre` varchar(50) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- creditos.estados definition
+
+CREATE TABLE `estados` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(45) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- creditos.inversion definition
+
+CREATE TABLE `inversion` (
+  `fila` int NOT NULL AUTO_INCREMENT,
+  `fechaMovimiento` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `fechaPago` date DEFAULT NULL,
+  `codInversionista` int NOT NULL,
+  `numCredito` int DEFAULT NULL,
+  `Cuota` int DEFAULT NULL,
+  `ingreso` int DEFAULT NULL,
+  `ingresoCap` int DEFAULT NULL,
+  `egresoCap` int DEFAULT NULL,
+  `ingresoInter` int DEFAULT NULL,
+  `egresoInter` int DEFAULT NULL,
+  `saldo` int NOT NULL,
+  `usuario` varchar(45) NOT NULL,
+  `observacion` mediumtext,
+  PRIMARY KEY (`fila`)
+) ENGINE=InnoDB AUTO_INCREMENT=11223 DEFAULT CHARSET=latin1;
+
+
+-- creditos.perfil definition
+
+CREATE TABLE `perfil` (
+  `id_perfil` int NOT NULL,
+  `description` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
+  PRIMARY KEY (`id_perfil`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- creditos.usuario definition
+
+CREATE TABLE `usuario` (
+  `identificacion` int NOT NULL,
+  `nombre` varchar(30) NOT NULL,
+  `apellido` varchar(30) NOT NULL,
+  `direccion` varchar(100) DEFAULT NULL,
+  `telefono1` varchar(12) DEFAULT NULL,
+  `Estado` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`identificacion`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+
+-- creditos.cliente definition
+
+CREATE TABLE `cliente` (
+  `user_identificacion` int NOT NULL,
+  `telefono2` varchar(12) DEFAULT NULL,
+  `origen` varchar(45) DEFAULT NULL,
+  `correo` varchar(80) DEFAULT NULL,
+  `empresa` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`user_identificacion`),
+  CONSTRAINT `cliente_ibfk_1` FOREIGN KEY (`user_identificacion`) REFERENCES `usuario` (`identificacion`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+
+-- creditos.credito definition
+
+CREATE TABLE `credito` (
+  `consec` int NOT NULL AUTO_INCREMENT,
+  `codDeudor` int NOT NULL,
+  `codCodeudor` int DEFAULT NULL,
+  `codCodeudor2` int DEFAULT NULL,
+  `fechaDesembolso` date NOT NULL,
+  `fechaInicialPago` date NOT NULL,
+  `valorCredito` int NOT NULL,
+  `numCuotas` int NOT NULL,
+  `cuotasCancel` int DEFAULT '0',
+  `interes` float NOT NULL,
+  `valorCuota` int NOT NULL,
+  `asignado` tinyint(1) DEFAULT '0',
+  `numInver` int DEFAULT NULL,
+  `estado` int DEFAULT '0',
+  `tipo` int DEFAULT NULL,
+  `usuario` varchar(45) NOT NULL,
+  PRIMARY KEY (`consec`),
+  KEY `credito_ibfk_1` (`codDeudor`),
+  CONSTRAINT `credito_ibfk_1` FOREIGN KEY (`codDeudor`) REFERENCES `cliente` (`user_identificacion`)
+) ENGINE=InnoDB AUTO_INCREMENT=1153 DEFAULT CHARSET=latin1;
+
+
+-- creditos.creditoinver definition
+
+CREATE TABLE `creditoinver` (
+  `consec` int NOT NULL AUTO_INCREMENT,
+  `numCredit` int DEFAULT NULL,
+  `codDeudor` int NOT NULL,
+  `codCodeudor1` int DEFAULT NULL,
+  `codCodeudor2` int DEFAULT NULL,
+  `fechaDesembolso` date NOT NULL,
+  `fechaInicialPago` date NOT NULL,
+  `valorCredito` int NOT NULL,
+  `numCuotas` int NOT NULL,
+  `cuotasCancel` int DEFAULT '0',
+  `interes` float NOT NULL DEFAULT '3',
+  `valorCuota` int NOT NULL,
+  `asignado` tinyint(1) DEFAULT '0',
+  `numInver` int NOT NULL,
+  `estado` int DEFAULT '0',
+  `usuario` varchar(45) NOT NULL,
+  `fechaRegistro` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`consec`),
+  KEY `creditoinver_ibfk_1` (`codDeudor`),
+  KEY `creditoinver_idx` (`numCredit`),
+  CONSTRAINT `creditoinver` FOREIGN KEY (`numCredit`) REFERENCES `credito` (`consec`),
+  CONSTRAINT `creditoinver_ibfk_1` FOREIGN KEY (`codDeudor`) REFERENCES `cliente` (`user_identificacion`)
+) ENGINE=InnoDB AUTO_INCREMENT=998 DEFAULT CHARSET=latin1;
+
+
+-- creditos.detallecredito definition
+
+CREATE TABLE `detallecredito` (
+  `consec` int NOT NULL AUTO_INCREMENT,
+  `fila` int NOT NULL,
+  `codCredito` int NOT NULL,
+  `fechaCuota` date NOT NULL,
+  `cuota` int NOT NULL,
+  `interes` int NOT NULL,
+  `capital` int NOT NULL,
+  `saldo` int NOT NULL,
+  `condiCuota` int NOT NULL DEFAULT '1',
+  `fechaPago` datetime DEFAULT NULL,
+  `saldocuota` int DEFAULT NULL,
+  PRIMARY KEY (`consec`),
+  KEY `detallecredito_ibfk_1` (`codCredito`),
+  CONSTRAINT `detallecredito_ibfk_1` FOREIGN KEY (`codCredito`) REFERENCES `credito` (`consec`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=20228 DEFAULT CHARSET=latin1;
+
+
+-- creditos.inversionista definition
+
+CREATE TABLE `inversionista` (
+  `cod` int NOT NULL AUTO_INCREMENT,
+  `user_identificacion` int NOT NULL,
+  `tipo_usuario` int NOT NULL,
+  `user_name` varchar(45) NOT NULL,
+  `saldo` int DEFAULT NULL,
+  PRIMARY KEY (`cod`),
+  KEY `inversionista_ibfk_1` (`user_identificacion`),
+  CONSTRAINT `inversionista_ibfk_1` FOREIGN KEY (`user_identificacion`) REFERENCES `usuario` (`identificacion`)
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=latin1;
+
+
+-- creditos.usuarioperfil definition
+
+CREATE TABLE `usuarioperfil` (
+  `identificacion` int NOT NULL,
+  `id_perfil` int NOT NULL,
+  `username` varchar(100) NOT NULL,
+  PRIMARY KEY (`identificacion`,`id_perfil`),
+  KEY `id_perfil` (`id_perfil`),
+  CONSTRAINT `usuarioperfil_ibfk_1` FOREIGN KEY (`identificacion`) REFERENCES `usuario` (`identificacion`),
+  CONSTRAINT `usuarioperfil_ibfk_2` FOREIGN KEY (`id_perfil`) REFERENCES `perfil` (`id_perfil`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- creditos.creditos_activosinver source
+
+create or replace
+algorithm = UNDEFINED view `creditos_activosinver` as
+select
+    `creditoinver`.`numInver` as `numInver`,
+    `creditoinver`.`numCredit` as `numCredit`,
+    `usuario`.`nombre` as `nombre`,
+    `usuario`.`apellido` as `apellido`,
+    `creditoinver`.`valorCredito` as `valorCredito`,
+    `credito`.`cuotasCancel` as `cuotasCancel`,
+    `credito`.`numCuotas` as `numCuotas`
+from
+    ((`credito`
+join `creditoinver` on
+    ((`credito`.`consec` = `creditoinver`.`numCredit`)))
+join `usuario` on
+    ((`creditoinver`.`codDeudor` = `usuario`.`identificacion`)))
+where
+    (`credito`.`estado` = 1)
+order by
+    `creditoinver`.`numInver`;
