@@ -1,7 +1,7 @@
 # filepath: d:\Desarrollos personal\python projects\Creditos\gestor_creditos\view\configuracion_view.py
 import tkinter as tk
 from tkinter import ttk  # Para usar widgets más modernos (opcional)
-from view import constants
+from gestor_creditos.view import constants
 
 class ConfiguracionView(tk.Frame):
     def __init__(self, parent, controller):

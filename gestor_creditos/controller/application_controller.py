@@ -1,12 +1,15 @@
 import tkinter as tk
-from model import database
-from model.loginDb import LoginDb
-from model.dbUser import DbUser
+from gestor_creditos.controller import database
+from gestor_creditos.model.loginDb import LoginDb
+from gestor_creditos.model.dbUser import DbUser
+from gestor_creditos.model.dbCredtio import DbCredito
+from gestor_creditos.model.credito import Credito
 
 class ApplicationController:
     def __init__(self):
         self.login_db = LoginDb()  # Crear una instancia de LoginDb
         self.user_db = DbUser()    # Crear una instancia de DbUser
+        self.db_credito = DbCredito()
         self.usuariologin = None   # Variable para almacenar el usuario logueado
 
     def login(self, usuario, contrasena):
@@ -98,3 +101,18 @@ class ApplicationController:
         if not hasattr(self.usuariologin.perfil, 'username'):
             return [], "El usuario logueado no tiene permisos suficientes"
         return self.user_db.list_users_by_profile(profile_id, self.usuariologin)
+    
+    def crear_nuevo_credito(self, datos_credito, usuario):
+        # Crear objeto Credito con los datos
+        credito = Credito(
+            monto=datos_credito['monto'],
+            tasa_interes=datos_credito['tasa'],
+            plazo_meses=datos_credito['plazo'],
+            fecha_desembolso=datos_credito['fecha_desembolso'],
+            fecha_inicio_pago=datos_credito['fecha_inicio'],
+            cliente_id=datos_credito['cliente_id']
+        )
+        
+        # Guardar en la base de datos
+        exito, mensaje, credito_id = self.db_credito.crear_credito(credito, usuario)
+        return exito, mensaje, credito_id

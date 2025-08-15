@@ -298,63 +298,6 @@ class Credito:
             
         self.estado = nuevo_estado
         self.fecha_modificacion = datetime.now()
-        
-    @classmethod
-    def simular_credito(cls) -> None:
-        """
-        Simular un crédito para mostrar cómo funciona el ajuste de cuota
-        y tasa de interés
-        """
-        # Crear un crédito de ejemplo
-        monto = Decimal('5000000')  # 5 millones
-        tasa_inicial = Decimal('3.0')  # 3% mensual
-        plazo = 12  # 12 meses
-        fecha_hoy = date.today()
-        
-        print("=== Simulación de Crédito ===")
-        print(f"Monto: ${monto:,.2f}")
-        print(f"Tasa inicial: {tasa_inicial}% mensual")
-        print(f"Plazo: {plazo} meses")
-        print("-" * 50)
-        
-        # Crear el crédito
-        credito = cls(
-            monto=monto,
-            tasa_interes=tasa_inicial,
-            plazo_meses=plazo,
-            fecha_desembolso=fecha_hoy,
-            fecha_inicio_pago=fecha_hoy + timedelta(days=30),
-            cliente_id=1
-        )
-        
-        # Mostrar los cálculos
-        cuota_inicial = (monto * (Decimal('0.03') * (1 + Decimal('0.03')) ** plazo) / 
-                        ((1 + Decimal('0.03')) ** plazo - 1))
-        
-        print(f"Cuota calculada inicial: ${cuota_inicial:,.2f}")
-        print(f"Cuota ajustada a miles: ${credito.cuota_mensual:,.2f}")
-        print(f"Nueva tasa de interés: {credito.tasa_interes:.4f}% mensual")
-        print("-" * 50)
-        
-        # Mostrar la tabla de amortización
-        tabla = credito.generar_tabla_amortizacion()
-        print("Tabla de Amortización:")
-        print("Cuota    Capital      Interés      Saldo")
-        print("-" * 50)
-        
-        for detalle in tabla:
-            print(f"{detalle.fila:2d}  "
-                  f"${detalle.capital:10,.2f}  "
-                  f"${detalle.interes:10,.2f}  "
-                  f"${detalle.saldo:10,.2f}")
-            
-        # Verificar que los números cuadran
-        total_pagado = credito.cuota_mensual * plazo
-        total_interes = total_pagado - monto
-        print("-" * 50)
-        print(f"Total a pagar: ${total_pagado:,.2f}")
-        print(f"Total intereses: ${total_interes:,.2f}")
-        print(f"Tasa Efectiva Anual: {((1 + credito.tasa_interes/100/12)**12 - 1) * 100:.2f}%")
     
     def to_dict(self) -> dict:
         """Convertir el crédito a un diccionario para almacenamiento o serialización"""

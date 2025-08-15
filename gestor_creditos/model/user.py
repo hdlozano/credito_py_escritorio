@@ -9,8 +9,7 @@ class Perfil:
 
     def __str__(self):
         return f"Perfil: {self.description} (ID: {self.id_perfil}) - Usuario: {self.username}"
-
-
+    
 # --- Clase Padre ---
 class Usuario:
     """
@@ -35,7 +34,6 @@ class Usuario:
     def __str__(self):
         return f"{self.nombre} {self.apellido} ({self.identificacion})"
 
-
 # --- Clases Hijas (Herencia) ---
 class Cliente(Usuario):
     """
@@ -48,12 +46,63 @@ class Cliente(Usuario):
         self.origen = origen
         self.correo = correo
         self.empresa = empresa
+        self.creditos = []  # Lista para almacenar los créditos del cliente
 
     def mostrar_informacion(self):
         super().mostrar_informacion()
         print("--- Detalles Específicos del Cliente ---")
         print(f"Correo Electrónico: {self.correo}")
         print(f"Empresa: {self.empresa}")
+        print(f"Número de Créditos: {len(self.creditos)}")
+
+    def agregar_credito(self, credito):
+        """
+        Agrega un nuevo crédito a la lista de créditos del cliente.
+        
+        Args:
+            credito: Objeto de tipo Credito a agregar
+        """
+        if credito not in self.creditos:
+            self.creditos.append(credito)
+
+    def obtener_creditos(self):
+        """
+        Retorna la lista de créditos del cliente.
+        
+        Returns:
+            List[Credito]: Lista de créditos del cliente
+        """
+        return self.creditos
+
+    def obtener_creditos_activos(self):
+        """
+        Retorna la lista de créditos activos del cliente.
+        Returns:
+            List[Credito]: Lista de créditos activos
+        """
+        return [credito for credito in self.creditos if credito.estado == 1]
+
+    def obtener_total_deuda(self):
+        """
+        Calcula el total de la deuda sumando los saldos de todos los créditos activos.
+        Returns:
+            Decimal: Monto total de la deuda
+        """
+        from decimal import Decimal
+        return sum(
+            (credito.calcular_saldo_actual() 
+             for credito in self.creditos 
+             if credito.estado == 1),
+            Decimal('0')
+        )
+
+    def tiene_creditos_activos(self):
+        """
+        Verifica si el cliente tiene créditos activos.
+        Returns:
+            bool: True si tiene créditos activos, False en caso contrario
+        """
+        return any(credito.estado == 1 for credito in self.creditos)
 
 class Inversionista(Usuario):
     """
@@ -65,6 +114,7 @@ class Inversionista(Usuario):
         self.user_name = user_name
         self.saldo = saldo
         self.tipo_usuario = tipo_usuario
+        self.creditos = []  # Lista para almacenar los créditos del inversionista
 
     def mostrar_informacion(self):
         super().mostrar_informacion()

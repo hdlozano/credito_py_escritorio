@@ -1,10 +1,10 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from . import constants as const
-from model.user import Usuario, Cliente, Inversionista, Perfil
-from model.dbUser import DbUser
-from model.logger_config import LoggerManager, LogCategory
-from controller.application_controller import ApplicationController as ctl
+from gestor_creditos.model.user import Usuario, Cliente, Inversionista, Perfil
+from gestor_creditos.model.dbUser import DbUser
+from gestor_creditos.model.logger_config import LoggerManager, LogCategory
+from gestor_creditos.controller.application_controller import ApplicationController as ctl
 
 class RegistroForm:
     """Formulario para el registro de usuarios"""
@@ -386,10 +386,10 @@ class RegistroForm:
             # Datos básicos del usuario
             user_data = {
                 'identificacion': self.get_clean_id(),  # Usar el ID sin formato
-                'nombre': self.nombre_entry.get().strip(),
-                'apellido': self.apellido_entry.get().strip(),
-                'direccion': self.direccion_entry.get().strip(),
-                'telefono1': self.telefono1_entry.get().strip(),
+                'nombre': self.nombre_entry.get().strip().title(),
+                'apellido': self.apellido_entry.get().strip().title(),
+                'direccion': self.direccion_entry.get().strip().title(),
+                'telefono1': self.telefono1_entry.get().strip().title(),
                 'estado': 1,  # Por defecto, el usuario está activo
                 'perfil': perfil
             }
@@ -401,9 +401,9 @@ class RegistroForm:
                 usuario = Cliente(
                     **user_data,
                     telefono2=self.telefono2_entry.get().strip(),
-                    origen=self.origen_entry.get().strip(),
+                    origen=self.origen_entry.get().strip().title(),
                     correo=self.correo_entry.get().strip(),
-                    empresa=self.empresa_entry.get().strip(),
+                    empresa=self.empresa_entry.get().strip().title(),
                 )
                 usuario.perfil.username = user_data['identificacion']  # Username igual a identificación
             elif tipo == "2":  # Inversionista
@@ -616,9 +616,9 @@ class RegistroForm:
             for usuario in usuarios:
                 self.tabla.insert('', 'end', values=(
                     usuario.identificacion,
-                    usuario.nombre,
-                    usuario.apellido,
-                    usuario.direccion,
+                    usuario.nombre.title(),
+                    usuario.apellido.title(),
+                    usuario.direccion.title(),
                     usuario.telefono1,
                     usuario.perfil.description,
                     "Activo" if usuario.estado else "Inactivo"

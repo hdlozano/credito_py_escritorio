@@ -1,7 +1,7 @@
 from mysql.connector import Error
-from .database import DatabaseConnection
-from .user import Usuario, Cliente, Inversionista, Perfil
-from .logger_config import LoggerManager, LogCategory
+from gestor_creditos.controller.database import DatabaseConnection
+from gestor_creditos.model.user import Usuario, Cliente, Inversionista, Perfil
+from gestor_creditos.model.logger_config import LoggerManager, LogCategory
 from typing import Optional, List, Tuple, Dict, Union
 
 class DbUser:

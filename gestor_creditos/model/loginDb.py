@@ -1,6 +1,6 @@
-from model.database import DatabaseConnection
-from model.user import Usuario, Perfil
-from model.logger_config import LoggerManager, LogCategory
+from gestor_creditos.controller.database import DatabaseConnection
+from gestor_creditos.model.user import Usuario, Perfil
+from gestor_creditos.model.logger_config import LoggerManager, LogCategory
 from mysql.connector import Error
 from typing import Dict, Optional, Any
 

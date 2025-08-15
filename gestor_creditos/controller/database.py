@@ -2,7 +2,7 @@
 
 import mysql.connector
 from mysql.connector import Error, pooling
-from .logger_config import LoggerManager, LogCategory
+from gestor_creditos.model.logger_config import LoggerManager, LogCategory
 
 # Obtener el logger para la base de datos
 logger = LoggerManager.get_logger(LogCategory.DATABASE)

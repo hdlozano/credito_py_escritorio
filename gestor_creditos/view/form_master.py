@@ -1,10 +1,10 @@
 import tkinter as tk
 from tkinter.font import BOLD
-import view.generic as utl
+import gestor_creditos.view.generic as utl
 from tkinter import ttk, messagebox
 from . import constants as const
-from model.user import Usuario, Perfil
-from controller.application_controller import ApplicationController as ctl
+from gestor_creditos.model.user import Usuario, Perfil
+from gestor_creditos.controller.application_controller import ApplicationController as ctl
 
 class MasterPanell:
 

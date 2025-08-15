@@ -5,9 +5,9 @@ import os
 from tkinter import ttk, messagebox
 from . import generic as utl 
 from PIL import Image, ImageTk
-from controller.application_controller import ApplicationController as ctl
-from view.form_master import MasterPanell
-import view.constants as constant
+from gestor_creditos.controller.application_controller import ApplicationController as ctl
+from gestor_creditos.view.form_master import MasterPanell
+import gestor_creditos.view.constants as constant
 
 class App:
     def __init__(self):

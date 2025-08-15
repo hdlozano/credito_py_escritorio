@@ -1,8 +1,8 @@
 # gestor_creditos/view/gui_view.py
 import tkinter as tk
 from tkinter import Menu, Label
-from view import constants
-from view.Configuracion_view import ConfiguracionView  # Importar ConfiguracionView
+from gestor_creditos.view import constants
+from gestor_creditos.view.Configuracion_view import ConfiguracionView  # Importar ConfiguracionView
 
 class MainView:
     """
