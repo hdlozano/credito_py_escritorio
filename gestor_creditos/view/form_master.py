@@ -4,10 +4,11 @@ import view.generic as utl
 from tkinter import ttk, messagebox
 from . import constants as const
 from model.user import Usuario, Perfil
+from controller.application_controller import ApplicationController as ctl
 
 class MasterPanell:
-    
-    def __init__(self, usuario: Usuario, controller=None):
+
+    def __init__(self, usuario: Usuario, controller: ctl):
         self.root = tk.Tk()
         self.root.title("Gestor de Créditos")
         self.root.geometry(f"{const.WINDOW_WIDTH}x{const.WINDOW_HEIGHT}")
@@ -368,7 +369,7 @@ class MasterPanell:
         )
         
         # Crear el formulario de registro en modo nuevo
-        RegistroForm(form_frame, self.usuario, "nuevo")
+        RegistroForm(form_frame, self.usuario, self.controller, "nuevo")
 
     def show_investments(self):
         """Muestra el resumen de inversiones (solo para administradores)"""
@@ -532,7 +533,7 @@ class MasterPanell:
         )
         
         # Crear el formulario en modo consulta
-        RegistroForm(form_frame, self.usuario, "consulta")
+        RegistroForm(form_frame, self.usuario, self.controller, "consulta")
 
     def desactivar_usuario(self):
         """Desactivación de usuarios"""
@@ -553,7 +554,7 @@ class MasterPanell:
         )
         
         # Crear el formulario en modo desactivación
-        RegistroForm(form_frame, self.usuario, "desactivacion")
+        RegistroForm(form_frame, self.usuario, self.controller, "desactivacion")
 
     def show_calculator(self):
         """Mostrar calculadora"""

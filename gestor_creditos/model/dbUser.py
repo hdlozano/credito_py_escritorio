@@ -1,36 +1,50 @@
 from mysql.connector import Error
-from .database import create_connection
+from .database import DatabaseConnection
 from .user import Usuario, Cliente, Inversionista, Perfil
 from .logger_config import LoggerManager, LogCategory
+from typing import Optional, List, Tuple, Dict, Union
 
 class DbUser:
     """Clase para gestionar usuarios en la base de datos"""
     
     def __init__(self):
         self.logger = LoggerManager.get_logger(LogCategory.USUARIOS)
-        self._connection = None
-        # Las credenciales se obtendrán del usuario logueado a través del ApplicationController
+        self.db = DatabaseConnection.get_instance()
 
-    def create_user(self, usuario: Usuario, username: str, password: str):
+    def create_user(self, usuario: Usuario, userLogin: Usuario) -> Tuple[bool, str]:
         """
-        Crea un nuevo usuario en la base de datos con su perfil correspondiente
+        Crea un nuevo usuario en la base de datos con su perfil correspondiente.
+        
+        Args:
+            usuario: Usuario a crear
+            usuarioLogin: usuario que esta logueado en el sistema
+            
+        Returns:
+            Tuple[bool, str]: (éxito de la operación, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            # Si las credenciales son diferentes o no hay conexión, crear una nueva
-            if not self._connection or username != self._username:
-                self._connection = create_connection(username, password)
-                self._username = username
-                self._password = password
+            # Crear nueva conexión usando las credenciales proporcionadas
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
+            
+            if not connection:
+                return False, "No se pudo establecer conexión para crear usuario"
 
-            if not self._connection:
-                self.logger.error("No se pudo establecer conexión para crear usuario")
-                return False
-
-            cursor = self._connection.cursor()
+            cursor = connection.cursor()
             
             try:
+                # Verificar si el usuario ya existe
+                check_query = "SELECT identificacion FROM usuario WHERE identificacion = %s"
+                cursor.execute(check_query, (usuario.identificacion,))
+                if cursor.fetchone():
+                    return False, f"Ya existe un usuario con la identificación {usuario.identificacion}"
+
                 # Iniciar transacción
-                self._connection.start_transaction()
+                self.db.begin_transaction(connection)
                 
                 # Insertar en la tabla usuario
                 query_usuario = """
@@ -52,11 +66,23 @@ class DbUser:
                     INSERT INTO usuarioperfil (identificacion, id_perfil, username)
                     VALUES (%s, %s, %s)
                 """
-                values_perfil = (usuario.identificacion, usuario.perfil.id_perfil, usuario.perfil.username)
+                values_perfil = (
+                    usuario.identificacion,
+                    usuario.perfil.id_perfil,
+                    usuario.perfil.username
+                )
                 cursor.execute(query_perfil, values_perfil)
                 
-                # Si es un cliente, insertar en la tabla cliente
+                # Si es un cliente, verificar e insertar en la tabla cliente
                 if isinstance(usuario, Cliente):
+                    # Verificar si ya existe en la tabla cliente
+                    check_cliente = "SELECT user_identificacion FROM cliente WHERE user_identificacion = %s"
+                    cursor.execute(check_cliente, (usuario.identificacion,))
+                    if cursor.fetchone():
+                        self.db.rollback_transaction(connection)
+                        return False, f"Ya existe un cliente con la identificación {usuario.identificacion}"
+                        
+                    # Insertar en tabla cliente
                     query_cliente = """
                         INSERT INTO cliente (user_identificacion, telefono2, origen, correo, empresa)
                         VALUES (%s, %s, %s, %s, %s)
@@ -70,8 +96,23 @@ class DbUser:
                     )
                     cursor.execute(query_cliente, values_cliente)
                 
-                # Si es un inversionista, insertar en la tabla inversionista
+                # Si es un inversionista, verificar e insertar en la tabla inversionista
                 elif isinstance(usuario, Inversionista):
+                    # Verificar si ya existe en la tabla inversionista
+                    check_inversionista = "SELECT user_identificacion FROM inversionista WHERE user_identificacion = %s"
+                    cursor.execute(check_inversionista, (usuario.identificacion,))
+                    if cursor.fetchone():
+                        self.db.rollback_transaction(connection)
+                        return False, f"Ya existe un inversionista con la identificación {usuario.identificacion}"
+                        
+                    # Verificar si el nombre de usuario ya existe
+                    check_username = "SELECT user_identificacion FROM inversionista WHERE user_name = %s"
+                    cursor.execute(check_username, (usuario.user_name,))
+                    if cursor.fetchone():
+                        self.db.rollback_transaction(connection)
+                        return False, f"El nombre de usuario {usuario.user_name} ya está en uso"
+                        
+                    # Insertar en tabla inversionista
                     query_inversionista = """
                         INSERT INTO inversionista (user_identificacion, tipo_usuario, user_name, saldo)
                         VALUES (%s, %s, %s, %s)
@@ -85,33 +126,51 @@ class DbUser:
                     cursor.execute(query_inversionista, values_inversionista)
                 
                 # Confirmar transacción
-                self._connection.commit()
+                self.db.commit_transaction(connection)
                 self.logger.info(f"Usuario creado exitosamente: {usuario.nombre} {usuario.apellido}")
-                return True
+                return True, "Usuario creado exitosamente"
                 
             except Error as e:
-                self._connection.rollback()
-                self.logger.error(f"Error al crear usuario: {str(e)}")
+                self.db.rollback_transaction(connection)
+                error_msg = f"Error al crear usuario: {str(e)}"
+                self.logger.error(error_msg)
                 LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en la creación de usuario")
-                return False
+                return False, error_msg
                 
             finally:
-                cursor.close()
+                if cursor:
+                    cursor.close()
                 
         except Exception as e:
-            self.logger.error(f"Error inesperado al crear usuario: {str(e)}")
+            error_msg = f"Error inesperado al crear usuario: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error inesperado en la creación de usuario")
-            return False
+            return False, error_msg
+        finally:
+            if connection:
+                self.db.close_connection(connection)
 
-    def get_user_by_id(self, identificacion: str, username: str, password: str) -> Usuario:
+    def get_user_by_id(self, identificacion: str, userLogin: Usuario) -> Tuple[Optional[Usuario], str]:
         """
         Obtiene un usuario por su identificación
+        
+        Args:
+            identificacion: ID del usuario a buscar
+            username: Nombre de usuario del administrador
+            password: Contraseña del administrador
+            
+        Returns:
+            Tuple[Optional[Usuario], str]: (Usuario encontrado o None, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
             if not connection:
-                self.logger.error("No se pudo establecer conexión para obtener usuario")
-                return None
+                return None, "No se pudo establecer conexión para obtener usuario"
 
             cursor = connection.cursor(dictionary=True)
             
@@ -179,31 +238,43 @@ class DbUser:
                     )
                 
                 self.logger.info(f"Usuario recuperado exitosamente: {usuario.nombre} {usuario.apellido}")
-                return usuario
+                return usuario, "Usuario recuperado exitosamente"
             
             self.logger.warning(f"No se encontró usuario con identificación: {identificacion}")
-            return None
+            return None, "Usuario no encontrado"
             
         except Error as e:
-            self.logger.error(f"Error al obtener usuario: {str(e)}")
+            error_msg = f"Error al obtener usuario: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en la recuperación de usuario")
-            return None
+            return None, error_msg
             
         finally:
-            if 'cursor' in locals():
+            if cursor:
                 cursor.close()
-            if 'connection' in locals() and connection.is_connected():
-                connection.close()
+            if connection:
+                self.db.close_connection(connection)
 
-    def update_user(self, usuario: Usuario, username: str, password: str) -> bool:
+    def update_user(self, usuario: Usuario, userLogin: Usuario) -> Tuple[bool, str]:
         """
         Actualiza la información de un usuario existente
+        
+        Args:
+            usuario: Usuario con los datos actualizados
+            userLogin: Usuario que está logueado en el sistema
+
+        Returns:
+            Tuple[bool, str]: (éxito de la operación, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
             if not connection:
-                self.logger.error("No se pudo establecer conexión para actualizar usuario")
-                return False
+                return False, "No se pudo establecer conexión para actualizar usuario"
 
             cursor = connection.cursor()
             
@@ -258,40 +329,57 @@ class DbUser:
                     cursor.execute(query_inversionista, values_inversionista)
                 
                 # Confirmar transacción
-                connection.commit()
+                self.db.commit_transaction(connection)
                 self.logger.info(f"Usuario actualizado exitosamente: {usuario.nombre} {usuario.apellido}")
-                return True
+                return True, "Usuario actualizado exitosamente"
                 
             except Error as e:
-                connection.rollback()
-                self.logger.error(f"Error al actualizar usuario: {str(e)}")
+                self.db.rollback_transaction(connection)
+                error_msg = f"Error al actualizar usuario: {str(e)}"
+                self.logger.error(error_msg)
                 LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en la actualización de usuario")
-                return False
+                return False, error_msg
                 
             finally:
-                cursor.close()
-                connection.close()
+                if cursor:
+                    cursor.close()
                 
         except Exception as e:
-            self.logger.error(f"Error inesperado al actualizar usuario: {str(e)}")
+            error_msg = f"Error inesperado al actualizar usuario: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error inesperado en la actualización de usuario")
-            return False
+            return False, error_msg
+        finally:
+            if connection:
+                self.db.close_connection(connection)
 
-    def buscar_usuarios(self, criterio: str, valor: str, username: str, password: str) -> list:
+    def buscar_usuarios(self, criterio: str, valor: str, userLogin: Usuario) -> Tuple[List[Usuario], str]:
         """
         Busca usuarios según diferentes criterios
+        
+        Args:
+            criterio: Campo por el cual buscar (identificacion, nombre, apellido, perfil)
+            valor: Valor a buscar
+            userLogin: Usuario que está logueado en el sistema
+
+        Returns:
+            Tuple[List[Usuario], str]: (Lista de usuarios encontrados, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
             if not connection:
-                self.logger.error("No se pudo establecer conexión para buscar usuarios")
-                return []
+                return [], "No se pudo establecer conexión para buscar usuarios"
 
             cursor = connection.cursor(dictionary=True)
             
             # Construir la consulta según el criterio
             query = """
-                SELECT u.*, u.estado as estado_usuario, p.id_perfil, p.descrption as perfil_descripcion
+                SELECT u.*, u.estado as estado_usuario, p.id_perfil, p.description as perfil_descripcion
                 FROM usuario u
                 JOIN usuarioperfil up ON u.identificacion = up.identificacion
                 JOIN perfil p ON up.id_perfil = p.id_perfil
@@ -309,7 +397,7 @@ class DbUser:
                 query += " AND u.apellido LIKE %s"
                 params.append(f"%{valor}%")
             elif criterio == "perfil":
-                query += " AND p.descrption LIKE %s"
+                query += " AND p.description LIKE %s"
                 params.append(f"%{valor}%")
                 
             query += " ORDER BY u.apellido, u.nombre"
@@ -330,32 +418,45 @@ class DbUser:
                     apellido=result['apellido'],
                     direccion=result['direccion'],
                     telefono1=result['telefono1'],
-                    perfil=perfil
+                    perfil=perfil,
+                    estado=result['estado_usuario']
                 )
                 usuarios.append(usuario)
             
-            return usuarios
+            return usuarios, f"Se encontraron {len(usuarios)} usuarios"
             
         except Error as e:
-            self.logger.error(f"Error al buscar usuarios: {str(e)}")
+            error_msg = f"Error al buscar usuarios: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en la búsqueda de usuarios")
-            return []
+            return [], error_msg
             
         finally:
-            if 'cursor' in locals():
+            if cursor:
                 cursor.close()
-            if 'connection' in locals() and connection.is_connected():
-                connection.close()
+            if connection:
+                self.db.close_connection(connection)
 
-    def desactivar_usuario(self, identificacion: str, username: str, password: str) -> bool:
+    def desactivar_usuario(self, identificacion: str, userLogin: Usuario) -> Tuple[bool, str]:
         """
         Desactiva un usuario en el sistema
+        
+        Args:
+            identificacion: ID del usuario a desactivar
+            userLogin: Usuario que está logueado en el sistema
+
+        Returns:
+            Tuple[bool, str]: (éxito de la operación, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
             if not connection:
-                self.logger.error("No se pudo establecer conexión para desactivar usuario")
-                return False
+                return False, "No se pudo establecer conexión para desactivar usuario"
 
             cursor = connection.cursor()
             
@@ -372,34 +473,50 @@ class DbUser:
                 cursor.execute(query, (identificacion,))
                 
                 # Confirmar transacción
-                connection.commit()
+                self.db.commit_transaction(connection)
                 self.logger.info(f"Usuario desactivado exitosamente: {identificacion}")
-                return True
+                return True, "Usuario desactivado exitosamente"
                 
             except Error as e:
-                connection.rollback()
-                self.logger.error(f"Error al desactivar usuario: {str(e)}")
+                self.db.rollback_transaction(connection)
+                error_msg = f"Error al desactivar usuario: {str(e)}"
+                self.logger.error(error_msg)
                 LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en la desactivación de usuario")
-                return False
+                return False, error_msg
                 
             finally:
-                cursor.close()
-                connection.close()
+                if cursor:
+                    cursor.close()
                 
         except Exception as e:
-            self.logger.error(f"Error inesperado al desactivar usuario: {str(e)}")
+            error_msg = f"Error inesperado al desactivar usuario: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error inesperado en la desactivación de usuario")
-            return False
+            return False, error_msg
+        finally:
+            if connection:
+                self.db.close_connection(connection)
 
-    def list_users_by_profile(self, profile_id: int, username: str, password: str) -> list:
+    def list_users_by_profile(self, profile_id: int, userLogin: Usuario) -> Tuple[List[Usuario], str]:
         """
         Lista todos los usuarios que tienen un perfil específico
+        
+        Args:
+            profile_id: ID del perfil a buscar
+            userLogin: Usuario que está logueado en el sistema
+
+        Returns:
+            Tuple[List[Usuario], str]: (Lista de usuarios encontrados, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
             if not connection:
-                self.logger.error("No se pudo establecer conexión para listar usuarios")
-                return []
+                return [], "No se pudo establecer conexión para listar usuarios"
 
             cursor = connection.cursor(dictionary=True)
             
@@ -428,61 +545,79 @@ class DbUser:
                     apellido=result['apellido'],
                     direccion=result['direccion'],
                     telefono1=result['telefono1'],
-                    estado=result['estado'],  
+                    estado=result['estado_usuario'],  
                     perfil=perfil
                 )
                 usuarios.append(usuario)
             
-            self.logger.info(f"Recuperados {len(usuarios)} usuarios con perfil {profile_id}")
-            return usuarios
+            msg = f"Recuperados {len(usuarios)} usuarios con perfil {profile_id}"
+            self.logger.info(msg)
+            return usuarios, msg
             
         except Error as e:
-            self.logger.error(f"Error al listar usuarios: {str(e)}")
+            error_msg = f"Error al listar usuarios: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en el listado de usuarios")
-            return []
+            return [], error_msg
             
         finally:
-            if 'cursor' in locals():
+            if cursor:
                 cursor.close()
-            if 'connection' in locals() and connection.is_connected():
-                connection.close()
+            if connection:
+                self.db.close_connection(connection)
 
-    def delete_user(self, identificacion: str, username: str, password: str) -> bool:
+    def delete_user(self, identificacion: str, userLogin: Usuario) -> Tuple[bool, str]:
         """
         Elimina un usuario del sistema
+        
+        Args:
+            identificacion: ID del usuario a eliminar
+            userLogin: Usuario que está logueado en el sistema
+            
+        Returns:
+            Tuple[bool, str]: (éxito de la operación, mensaje descriptivo)
         """
+        connection = None
+        cursor = None
         try:
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(
+                userLogin.perfil.username,
+                userLogin.perfil.password
+            )
             if not connection:
-                self.logger.error("No se pudo establecer conexión para eliminar usuario")
-                return False
+                return False, "No se pudo establecer conexión para eliminar usuario"
 
             cursor = connection.cursor()
             
             try:
                 # Iniciar transacción
-                connection.start_transaction()
+                self.db.begin_transaction(connection)
                 
                 # Primero eliminar de las tablas dependientes
                 # La eliminación en cascada manejará las demás tablas
                 cursor.execute("DELETE FROM usuario WHERE identificacion = %s", (identificacion,))
                 
                 # Confirmar transacción
-                connection.commit()
+                self.db.commit_transaction(connection)
                 self.logger.info(f"Usuario eliminado exitosamente: {identificacion}")
-                return True
+                return True, "Usuario eliminado exitosamente"
                 
             except Error as e:
-                connection.rollback()
-                self.logger.error(f"Error al eliminar usuario: {str(e)}")
+                self.db.rollback_transaction(connection)
+                error_msg = f"Error al eliminar usuario: {str(e)}"
+                self.logger.error(error_msg)
                 LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error en la eliminación de usuario")
-                return False
+                return False, error_msg
                 
             finally:
-                cursor.close()
-                connection.close()
+                if cursor:
+                    cursor.close()
                 
         except Exception as e:
-            self.logger.error(f"Error inesperado al eliminar usuario: {str(e)}")
+            error_msg = f"Error inesperado al eliminar usuario: {str(e)}"
+            self.logger.error(error_msg)
             LoggerManager.log_exception(LogCategory.USUARIOS, e, "Error inesperado en la eliminación de usuario")
-            return False
+            return False, error_msg
+        finally:
+            if connection:
+                self.db.close_connection(connection)

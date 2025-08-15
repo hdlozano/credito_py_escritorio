@@ -151,7 +151,7 @@ class App:
             #messagebox.showinfo("Éxito", "Login exitoso")
             self.root.destroy()  # Cerrar ventana de login
             # Aquí puedes abrir la ventana principal
-            master_panel = MasterPanell(user['usuario'])
+            master_panel = MasterPanell(user['usuario'], self.controller)
             
         else:
             messagebox.showerror("Error", user['message'])

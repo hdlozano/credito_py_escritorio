@@ -5,6 +5,7 @@ class Perfil:
         self.id_perfil = id_perfil
         self.description = description
         self.username = username  # Ahora se puede pasar como parámetro opcional
+        self.password = None  # Inicializar la contraseña como None, se asignará después
 
     def __str__(self):
         return f"Perfil: {self.description} (ID: {self.id_perfil}) - Usuario: {self.username}"

@@ -4,15 +4,16 @@ from . import constants as const
 from model.user import Usuario, Cliente, Inversionista, Perfil
 from model.dbUser import DbUser
 from model.logger_config import LoggerManager, LogCategory
+from controller.application_controller import ApplicationController as ctl
 
 class RegistroForm:
     """Formulario para el registro de usuarios"""
     
-    def __init__(self, parent_frame, usuario_admin, modo="nuevo"):
+    def __init__(self, parent_frame, usuario_admin, controller, modo="nuevo"):
         self.parent_frame = parent_frame
         self.usuario_admin = usuario_admin
+        self.controller = ctl() if controller is None else controller
         self.logger = LoggerManager.get_logger(LogCategory.USUARIOS)
-        self.db_user = DbUser()
         
         # Crear el frame principal con estilos
         self.main_frame = ttk.Frame(
@@ -379,6 +380,7 @@ class RegistroForm:
             perfil = Perfil(
                 id_perfil=int(tipo),
                 description="Cliente" if tipo == "3" else "Inversionista" if tipo == "2" else "Administrador"
+                
             )
             
             # Datos básicos del usuario
@@ -394,13 +396,16 @@ class RegistroForm:
             
             # Crear el usuario según su tipo
             if tipo == "3":  # Cliente
+                # Add username equal to identification for type 3
+                
                 usuario = Cliente(
                     **user_data,
                     telefono2=self.telefono2_entry.get().strip(),
                     origen=self.origen_entry.get().strip(),
                     correo=self.correo_entry.get().strip(),
-                    empresa=self.empresa_entry.get().strip()
+                    empresa=self.empresa_entry.get().strip(),
                 )
+                usuario.perfil.username = user_data['identificacion']  # Username igual a identificación
             elif tipo == "2":  # Inversionista
                 usuario = Inversionista(
                     **user_data,
@@ -411,16 +416,14 @@ class RegistroForm:
             elif tipo == "1":  # Administrador
                 usuario = Usuario(**user_data)
             
-            # Guardar en la base de datos
-            if self.db_user.create_user(
-                usuario,
-                self.usuario_admin.perfil.username,  # Username del administrador
-                "admin123"  # Contraseña del administrador (debería venir de configuración)
-            ):
-                messagebox.showinfo("Éxito", "Usuario registrado correctamente")
+            # Guardar en la base de datos usando el controlador
+            success, message = self.controller.crear_usuario(usuario)
+            
+            if success:
+                messagebox.showinfo("Éxito", message)
                 self.clear_form()
             else:
-                messagebox.showerror("Error", "No se pudo registrar el usuario")
+                messagebox.showerror("Error", message)
                 
         except Exception as e:
             self.logger.error(f"Error al guardar usuario: {str(e)}")
@@ -453,7 +456,7 @@ class RegistroForm:
         self.tipo_inver_var.set("1")
         
         # Restablecer tipo de usuario
-        self.tipo_var.set("1")
+        self.tipo_var.set("3")
         self.toggle_fields()
 
     def create_consulta_interface(self):
@@ -597,12 +600,13 @@ class RegistroForm:
 
         try:
             # Obtener usuarios según el criterio
-            usuarios = self.db_user.buscar_usuarios(
+            usuarios, message = self.controller.buscar_usuarios(
                 criterio,
-                valor,
-                self.usuario_admin.perfil.username,
-                "admin123"  # Esto debería venir de configuración
+                valor         
             )
+            if not usuarios:
+                messagebox.showinfo("Info", message)
+                return
 
             if not usuarios:
                 messagebox.showinfo("Información", "No se encontraron usuarios")
@@ -636,11 +640,14 @@ class RegistroForm:
             return
 
         try:
-            usuario = self.db_user.get_user_by_id(
+            usuario, message = self.db_user.get_user_by_id(
                 id_usuario,
                 self.usuario_admin.perfil.username,
                 "admin123"  # Esto debería venir de configuración
             )
+            if not usuario:
+                messagebox.showerror("Error", message)
+                return
 
             if not usuario:
                 messagebox.showinfo("Información", "Usuario no encontrado")
@@ -670,15 +677,16 @@ class RegistroForm:
 
         if messagebox.askyesno("Confirmar", "¿Está seguro de desactivar este usuario?"):
             try:
-                if self.db_user.desactivar_usuario(
+                success, message = self.db_user.desactivar_usuario(
                     id_usuario,
                     self.usuario_admin.perfil.username,
                     "admin123"  # Esto debería venir de configuración
-                ):
-                    messagebox.showinfo("Éxito", "Usuario desactivado correctamente")
+                )
+                if success:
+                    messagebox.showinfo("Éxito", message)
                     self.limpiar_info_desactivacion()
                 else:
-                    messagebox.showerror("Error", "No se pudo desactivar el usuario")
+                    messagebox.showerror("Error", message)
             except Exception as e:
                 messagebox.showerror("Error", f"Error al desactivar usuario: {str(e)}")
 

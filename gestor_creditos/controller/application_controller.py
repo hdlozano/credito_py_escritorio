@@ -21,39 +21,80 @@ class ApplicationController:
     def crear_usuario(self, datos_usuario):
         """
         Maneja la creación de un nuevo usuario usando las credenciales del usuario logueado
+        
+        Args:
+            datos_usuario: Usuario a crear
+            
+        Returns:
+            Tuple[bool, str]: (éxito de la operación, mensaje descriptivo)
         """
-        if not self.usuariologin or not hasattr(self.usuariologin, 'username'):
-            return False, "No hay usuario logueado o no tiene permisos"
-        return self.user_db.create_user(datos_usuario, self.usuariologin.perfil.username, self.usuariologin.perfil.password)
+        if not self.usuariologin:
+            return False, "No hay usuario logueado"
+        if not hasattr(self.usuariologin.perfil, 'username'):
+            return False, "El usuario logueado no tiene permisos suficientes"
+        return self.user_db.create_user(datos_usuario, self.usuariologin)
     
-    def consultar_usuarios(self, filtros=None):
+    def buscar_usuarios(self, criterio: str, valor: str):
         """
-        Maneja la consulta de usuarios con filtros opcionales usando las credenciales del usuario logueado
+        Maneja la consulta de usuarios según criterios usando las credenciales del usuario logueado
+        
+        Args:
+            criterio: Campo por el cual buscar
+            valor: Valor a buscar
+            
+        Returns:
+            Tuple[List[Usuario], str]: (Lista de usuarios encontrados, mensaje descriptivo)
         """
-        if not self.usuariologin or not hasattr(self.usuariologin.perfil, 'username'):
-            return False, "No hay usuario logueado o no tiene permisos"
-        return self.user_db.buscar_usuarios(filtros, self.usuariologin.perfil.username, self.usuariologin.perfil.password)
+        if not self.usuariologin:
+            return [], "No hay usuario logueado"
+        if not hasattr(self.usuariologin.perfil, 'username'):
+            return [], "El usuario logueado no tiene permisos suficientes"
+        return self.user_db.buscar_usuarios(criterio, valor, self.usuariologin)
     
     def desactivar_usuario(self, id_usuario):
         """
         Maneja la desactivación de un usuario usando las credenciales del usuario logueado
+        
+        Args:
+            id_usuario: ID del usuario a desactivar
+            
+        Returns:
+            Tuple[bool, str]: (éxito de la operación, mensaje descriptivo)
         """
-        if not self.usuariologin or not hasattr(self.usuariologin.perfil, 'username'):
-            return False, "No hay usuario logueado o no tiene permisos"
-        return self.user_db.desactivar_usuario(id_usuario, self.usuariologin.perfil.username, self.usuariologin.perfil.password)
+        if not self.usuariologin:
+            return False, "No hay usuario logueado"
+        if not hasattr(self.usuariologin.perfil, 'username'):
+            return False, "El usuario logueado no tiene permisos suficientes"
+        return self.user_db.desactivar_usuario(id_usuario, self.usuariologin)
     
-    def activar_usuario(self, id_usuario):
+    def get_user_by_id(self, id_usuario):
         """
-        Maneja la activación de un usuario usando las credenciales del usuario logueado
+        Obtiene un usuario por su ID usando las credenciales del usuario logueado
+        
+        Args:
+            id_usuario: ID del usuario a buscar
+            
+        Returns:
+            Tuple[Optional[Usuario], str]: (Usuario encontrado o None, mensaje descriptivo)
         """
-        if not self.usuariologin or not hasattr(self.usuariologin.perfil, 'username'):
-            return False, "No hay usuario logueado o no tiene permisos"
-        return self.user_db.activar_usuario(id_usuario, self.usuariologin.perfil.username, self.usuariologin.perfil.password)
+        if not self.usuariologin:
+            return None, "No hay usuario logueado"
+        if not hasattr(self.usuariologin.perfil, 'username'):
+            return None, "El usuario logueado no tiene permisos suficientes"
+        return self.user_db.get_user_by_id(id_usuario, self.usuariologin)
     
-    def obtener_perfiles(self):
+    def list_users_by_profile(self, profile_id: int):
         """
-        Obtiene la lista de perfiles disponibles usando las credenciales del usuario logueado
+        Lista usuarios por perfil usando las credenciales del usuario logueado
+        
+        Args:
+            profile_id: ID del perfil a buscar
+            
+        Returns:
+            Tuple[List[Usuario], str]: (Lista de usuarios encontrados, mensaje descriptivo)
         """
-        if not self.usuariologin or not hasattr(self.usuariologin.perfil, 'username'):
-            return False, "No hay usuario logueado o no tiene permisos"
-        return self.user_db.obtener_perfiles(self.usuariologin.perfil.username, self.usuariologin.perfil.password)
+        if not self.usuariologin:
+            return [], "No hay usuario logueado"
+        if not hasattr(self.usuariologin.perfil, 'username'):
+            return [], "El usuario logueado no tiene permisos suficientes"
+        return self.user_db.list_users_by_profile(profile_id, self.usuariologin)

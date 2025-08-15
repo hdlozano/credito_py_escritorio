@@ -1,12 +1,14 @@
-from model.database import create_connection
+from model.database import DatabaseConnection
 from model.user import Usuario, Perfil
 from model.logger_config import LoggerManager, LogCategory
 from mysql.connector import Error
+from typing import Dict, Optional, Any
 
 class LoginDb:
     def __init__(self):
         # Inicializar el logger cuando se crea la instancia
         self.logger = LoggerManager.get_logger(LogCategory.LOGIN)
+        self.db = DatabaseConnection.get_instance()
 
     def login_user(self, username, password):
         """
@@ -16,7 +18,7 @@ class LoginDb:
             self.logger.info(f"Iniciando proceso de autenticación para usuario: {username}")
             
             # Primero intentamos conectar a la BD
-            connection = create_connection(username, password)
+            connection = self.db.create_connection(username, password)
             
             if connection:
                 self.logger.info(f"Conexión establecida exitosamente para usuario: {username}")
@@ -90,9 +92,10 @@ class LoginDb:
                         'message': f'Error en la consulta: {str(e)}'
                     }
                 finally:
-                    if connection.is_connected():
+                    if cursor:
                         cursor.close()
-                        connection.close()
+                    if connection:
+                        self.db.close_connection(connection)
                         self.logger.info(f"Conexión cerrada para usuario: {username}")
             else:
                 self.logger.error(f"Fallo en la conexión a la base de datos - Usuario: {username}")
